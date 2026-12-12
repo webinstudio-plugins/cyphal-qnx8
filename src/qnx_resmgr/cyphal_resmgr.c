@@ -108,6 +108,10 @@ static void signal_fault(int error, uint64_t start)
 static int inject(CyphalFrame *frame)
 {
     const uint64_t start = ClockCycles();
+    struct timespec now;
+    if (clock_gettime(CLOCK_MONOTONIC, &now) == -1) return errno;
+    const canard_us_t us = (canard_us_t)now.tv_sec * INT64_C(1000000) + now.tv_nsec / 1000;
+    if (cyphal_poll_at(&bus, us) != 0) return EIO;
     const int rc = cyphal_devctl(&bus, DCMD_CYPHAL_INJECT_FRAME, frame, sizeof(*frame));
     if (rc == EBADMSG || rc == ENOMEM || !o1heapDoInvariantsHold(bus.heap)) {
         signal_fault(rc ? rc : EIO, start);
@@ -133,9 +137,10 @@ static int io_write(resmgr_context_t *ctp, io_write_t *msg, RESMGR_OCB_T *ocb)
 
 static int io_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb)
 {
+    if (ctp->size < sizeof(msg->i)) return EBADMSG;
     const int def = iofunc_devctl_default(ctp, msg, ocb);
     if (def != _RESMGR_DEFAULT) return def;
-    if (!ctp->rcvid || ctp->offset != 0) return EINVAL;
+    if (!ctp->rcvid || ctp->offset != 0 || (msg->i.combine_len & _IO_COMBINE_FLAG)) return EINVAL;
     const int cmd = (int)msg->i.dcmd;
     const size_t size = msg->i.nbytes;
     const bool mutating = cmd == (int)DCMD_CYPHAL_INJECT_FRAME || cmd == (int)DCMD_CYPHAL_RESET_PEAK;
@@ -198,6 +203,51 @@ static int io_close_dup(resmgr_context_t *ctp, io_close_t *msg, RESMGR_OCB_T *oc
     return iofunc_close_dup_default(ctp, msg, ocb);
 }
 
+// Run against an otherwise idle device. Exercise both ingress paths, then
+// compare a series of small reads with the independently exported document.
+static int device_test(void)
+{
+    const int fd = open(CYPHAL_DEVICE, O_RDWR);
+    if (fd < 0) {
+        perror("open " CYPHAL_DEVICE);
+        return EXIT_FAILURE;
+    }
+    int status = EXIT_FAILURE;
+    CyphalStats before, after;
+    CyphalJson exported, snapshot;
+    if (devctl(fd, DCMD_CYPHAL_GET_STATS, &before, sizeof(before), NULL) != EOK) goto done;
+    CyphalFrame f = { .id = (3U << 21) | (OVERRIDE_SUBJECT << 8) | SAFETY,
+                      .length = 4, .data = {0x61, 0x62, 0x63, 0xe0} };
+    f.data[3] |= (uint8_t)((before.transfer_id + 1U) & CANARD_TRANSFER_ID_MAX);
+    f.checksum = cyphal_frame_checksum(&f);
+    if (write(fd, &f, sizeof(f)) != (ssize_t)sizeof(f)) goto done;
+    f.data[3] = (uint8_t)(0xe0U | ((before.transfer_id + 2U) & CANARD_TRANSFER_ID_MAX));
+    f.checksum = cyphal_frame_checksum(&f);
+    if (devctl(fd, DCMD_CYPHAL_INJECT_FRAME, &f, sizeof(f), NULL) != EOK ||
+        devctl(fd, DCMD_CYPHAL_RESET_PEAK, NULL, 0, NULL) != EOK ||
+        devctl(fd, DCMD_CYPHAL_GET_STATS, &after, sizeof(after), NULL) != EOK ||
+        after.frames != before.frames + 2 || after.transfers <= before.transfers ||
+        after.source != SAFETY || after.destination != ACTUATOR || after.payload_size != 3 ||
+        after.payload_checksum != cyphal_checksum(f.data, 3) || after.oom_count != before.oom_count ||
+        !after.invariants || after.allocated != after.window_peak) goto done;
+    if (devctl(fd, DCMD_CYPHAL_EXPORT_JSON, &exported, sizeof(exported), NULL) != EOK) goto done;
+    size_t n = 0;
+    while (n < sizeof(snapshot.data)) {
+        const size_t left = sizeof(snapshot.data) - n;
+        const ssize_t count = read(fd, snapshot.data + n, left < 17 ? left : 17);
+        if (count < 0) goto done;
+        if (count == 0) break;
+        n += (size_t)count;
+    }
+    if (!n || n == sizeof(snapshot.data) || exported.data[n] != '\0' ||
+        memcmp(exported.data, snapshot.data, n) != 0) goto done;
+    printf("PASS write, injection, window reset and %zu JSON bytes in short reads\n", n);
+    status = EXIT_SUCCESS;
+done:
+    (void)close(fd);
+    return status;
+}
+
 // Run in a separate target process. Register only against this device's fd.
 // The packet carries deliberately inconsistent data to test the notification.
 static int pulse_test(void)
@@ -208,12 +258,14 @@ static int pulse_test(void)
     const int chid = ChannelCreate(_NTO_CHF_PRIVATE);
     const int coid = chid < 0 ? -1 : ConnectAttach(0, 0, chid, _NTO_SIDE_CHANNEL, 0);
     struct sigevent event;
+    CyphalStats before;
     bool registered = false;
     if (coid >= 0) {
         SIGEV_PULSE_INIT(&event, coid, SIGEV_PULSE_PRIO_INHERIT, FaultCode, 1);
         registered = MsgRegisterEvent(&event, fd) == EOK;
     }
-    if (registered && devctl(fd, DCMD_CYPHAL_ARM_FAULT, &event, sizeof(event), NULL) == EOK) {
+    if (registered && devctl(fd, DCMD_CYPHAL_GET_STATS, &before, sizeof(before), NULL) == EOK &&
+        devctl(fd, DCMD_CYPHAL_ARM_FAULT, &event, sizeof(event), NULL) == EOK) {
         CyphalFrame f = { .id = (3U << 21) | (OVERRIDE_SUBJECT << 8) | SAFETY,
                           .length = 4, .data = {1, 2, 3, 0xe0} };
         f.checksum = cyphal_frame_checksum(&f);
@@ -224,7 +276,8 @@ static int pulse_test(void)
             TimerTimeout(CLOCK_MONOTONIC, _NTO_TIMEOUT_RECEIVE, NULL, &timeout, NULL) != -1 &&
             MsgReceivePulse(chid, &pulse, sizeof(pulse), NULL) == EOK && pulse.code == FaultCode) {
             CyphalStats stats;
-            if (devctl(fd, DCMD_CYPHAL_GET_STATS, &stats, sizeof(stats), NULL) == EOK && stats.checksum_errors) {
+            if (devctl(fd, DCMD_CYPHAL_GET_STATS, &stats, sizeof(stats), NULL) == EOK &&
+                stats.checksum_errors == before.checksum_errors + 1 && stats.frames == before.frames) {
                 puts("PASS registered CAN FD fault pulse");
                 status = EXIT_SUCCESS;
             }
@@ -239,6 +292,7 @@ static int pulse_test(void)
 
 int main(int argc, char **argv)
 {
+    if (argc == 2 && strcmp(argv[1], "--self-test") == 0) return device_test();
     if (argc == 2 && strcmp(argv[1], "--pulse-test") == 0) return pulse_test();
     if (argc != 1 || !cyphal_init(&bus)) return EXIT_FAILURE;
     slog2_buffer_set_config_t cfg = {0};
@@ -264,7 +318,7 @@ int main(int argc, char **argv)
     io.close_dup = io_close_dup;
     iofunc_funcs_t funcs = { .nfuncs = _IOFUNC_NFUNCS, .ocb_calloc = acquire_ocb, .ocb_free = release_ocb };
     iofunc_mount_t mount;
-    iofunc_mount_init(&mount, sizeof(mount));
+    if (iofunc_mount_init(&mount, sizeof(mount)) == -1) return EXIT_FAILURE;
     mount.funcs = &funcs;
     iofunc_attr_t attr;
     iofunc_attr_init(&attr, S_IFNAM | 0660, NULL, NULL);

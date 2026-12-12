@@ -75,6 +75,7 @@ typedef struct {
     CyphalMailbox wire[CYPHAL_QUEUE];
     size_t pending;
     canard_us_t now_us;
+    bool external_clock;
     uint8_t next_tid[4];
     CyphalStats stats;
     uint8_t last_payload[CYPHAL_EXTENT];
@@ -84,6 +85,9 @@ typedef struct {
 
 bool cyphal_init(CyphalBus *bus);
 bool cyphal_destroy(CyphalBus *bus);
+// Switch from the loopback's logical ticks to caller-supplied monotonic time.
+// Poll before each external frame. This never submits queued TX frames.
+int cyphal_poll_at(CyphalBus *bus, canard_us_t now_us);
 int cyphal_enqueue(CyphalBus *bus, uint8_t source, canard_prio_t priority, const void *data, size_t size);
 int cyphal_flush(CyphalBus *bus, uint8_t source);
 int cyphal_publish(CyphalBus *bus, uint8_t source, canard_prio_t priority, const void *data, size_t size);

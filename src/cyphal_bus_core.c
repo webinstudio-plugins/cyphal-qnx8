@@ -151,11 +151,23 @@ bool cyphal_destroy(CyphalBus *bus)
     return clean;
 }
 
+int cyphal_poll_at(CyphalBus *bus, canard_us_t now_us)
+{
+    // Leave room for the 10 ms TX deadlines used below. Each poll inspects
+    // at most the oldest RX session on each node, even after a long idle gap.
+    if (!bus || !bus->heap || bus->pending || now_us < bus->now_us ||
+        now_us > INT64_MAX - 10000) return EINVAL;
+    bus->external_clock = true;
+    bus->now_us = now_us;
+    for (int i = Controller; i <= Scanner; ++i) canard_poll(&bus->nodes[i], 0);
+    return 0;
+}
+
 static int distribute(CyphalBus *bus, uint32_t id, canard_bytes_t bytes)
 {
     const uint8_t source = (uint8_t)(id & CANARD_NODE_ID_MAX);
     ++bus->stats.frames;
-    ++bus->now_us;
+    if (!bus->external_clock) ++bus->now_us;
     int status = 0;
     for (int i = Controller; i <= Scanner; ++i) {
         canard_t *node = &bus->nodes[i];

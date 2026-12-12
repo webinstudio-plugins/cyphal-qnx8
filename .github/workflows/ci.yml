@@ -21,6 +21,8 @@ jobs:
         with:
           node-version: 24
       - run: node scripts/verify_upstreams.mjs
+      - name: Parse eight cross-build plans with GNU make dry runs only
+        run: sh scripts/check_recipes.sh
       - run: npm ci --ignore-scripts
       - run: npm test
       - name: Install headless Chromium
@@ -54,7 +56,12 @@ jobs:
             cmake --install "build/$name"
             "$dest/bin/${name}_tests/base_testsuite.sh"
             pkg="$(basename "$(find "$dest" -name '*.pc')" .pc)"
-            PKG_CONFIG_PATH="$dest/lib/pkgconfig" pkg-config --validate "$pkg"
+            export PKG_CONFIG_LIBDIR="$dest/lib/pkgconfig"
+            pkg-config --validate "$pkg"
+            # Link an independent consumer using only the installed metadata.
+            "$CC" -std=c11 -Wall -Wextra -Werror ${CFLAGS:-} "ports/$name/smoke.c" \
+              $(pkg-config --static --cflags --libs "$pkg") -o "build/$name/consumer"
+            "build/$name/consumer"
           done
       - name: Compile C11 transport, host harness and integration tests
         run: |

@@ -201,6 +201,49 @@ static void device_and_json(void)
     CHECK(cyphal_destroy(&bus));
 }
 
+static void monotonic_input(void)
+{
+    const canard_us_t time = 1000000;
+    const canard_us_t timeout = CANARD_DEFAULT_TRANSFER_ID_TIMEOUT_us;
+    CHECK(cyphal_poll_at(NULL, time) == EINVAL);
+    CHECK(cyphal_init(&bus));
+    CHECK(cyphal_poll_at(&bus, -1) == EINVAL);
+    CHECK(cyphal_poll_at(&bus, INT64_MAX) == EINVAL);
+    CHECK(cyphal_poll_at(&bus, time) == 0);
+    CHECK(cyphal_poll_at(&bus, time - 1) == EINVAL && bus.now_us == time);
+    CyphalFrame frame = { .id = (3U << 21) | (OVERRIDE_SUBJECT << 8) | SAFETY,
+                          .length = 4, .data = {1, 2, 3, 0xe0} };
+    frame.checksum = cyphal_frame_checksum(&frame);
+    CHECK(inject(&frame) == 0 && bus.stats.transfers == 1 && bus.now_us == time);
+    CHECK(cyphal_poll_at(&bus, time) == 0 && inject(&frame) == 0);
+    CHECK(cyphal_poll_at(&bus, time + timeout) == 0 && inject(&frame) == 0);
+    CHECK(bus.stats.transfers == 1 && bus.stats.frames == 3);
+    CHECK(cyphal_poll_at(&bus, time + timeout + 1) == 0);
+    CHECK(inject(&frame) == 0 && bus.stats.transfers == 2);
+    CHECK(cyphal_destroy(&bus));
+
+    // A missing final frame must not occupy arena space indefinitely.
+    CHECK(cyphal_init(&bus));
+    CHECK(cyphal_poll_at(&bus, time) == 0);
+    CyphalFrame partial = { .id = (3U << 21) | (LIDAR_SUBJECT << 8) | LIDAR,
+                            .length = 64, .data = { [63] = 0xa0 } };
+    partial.checksum = cyphal_frame_checksum(&partial);
+    CHECK(inject(&partial) == 0 && bus.stats.transfers == 0);
+    CHECK(cyphal_stats(&bus).allocated > 0);
+    CHECK(cyphal_poll_at(&bus, time + timeout + 1) == 0 && cyphal_stats(&bus).allocated > 0);
+    CHECK(cyphal_poll_at(&bus, time + 30000001) == 0 && cyphal_stats(&bus).allocated == 0);
+    CHECK(bus.stats.pool_allocations == bus.stats.pool_frees);
+
+    // Polling without a writable interface must not transmit early.
+    CHECK(cyphal_enqueue(&bus, LIDAR, canard_prio_nominal, "late", 4) == 0);
+    CHECK(cyphal_poll_at(&bus, bus.now_us + 1) == 0 && canard_pending_ifaces(&bus.nodes[2]) == 1);
+    CHECK(cyphal_poll_at(&bus, bus.now_us + 10000) == 0);
+    CHECK(bus.nodes[2].err.tx_expiration == 1 && canard_pending_ifaces(&bus.nodes[2]) == 0);
+    CHECK(cyphal_stats(&bus).allocated == 0 && bus.stats.frames == 1);
+    CHECK(cyphal_destroy(&bus));
+    CHECK(cyphal_poll_at(&bus, time) == EINVAL);
+}
+
 static void bounded_load(void)
 {
     CHECK(cyphal_init(&bus));
@@ -230,6 +273,7 @@ int main(void)
     message_roundtrip();
     priority_rpc_and_tid();
     device_and_json();
+    monotonic_input();
     bounded_load();
     printf("PASS %u C11 checks, 1024 fragmentation rounds, 8192 stress transfers\n", checks);
     return 0;

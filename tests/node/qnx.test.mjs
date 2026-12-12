@@ -26,6 +26,18 @@ test('devctl gates write access and checks input and output sizes', () => {
   assert.match(native, /resmgr_msgget\(ctp, &frame, size, sizeof\(msg->i\)\) != \(int\)size/);
   assert.match(native, /dstmsglen < sizeof\(msg->o\) \+ reply/);
 });
+test('native ingress advances monotonic time before transport admission', () => {
+  assert.match(native, /clock_gettime\(CLOCK_MONOTONIC[\s\S]+cyphal_poll_at\(&bus, us\)[\s\S]+cyphal_devctl\(&bus, DCMD_CYPHAL_INJECT_FRAME/);
+  assert.match(core, /now_us < bus->now_us[\s\S]+canard_poll\(&bus->nodes\[i\], 0\)/);
+});
+test('target client covers both ingress paths, resets and verifies short reads', () => {
+  assert.match(native, /write\(fd, &f,[\s\S]+devctl\(fd, DCMD_CYPHAL_INJECT_FRAME[\s\S]+devctl\(fd, DCMD_CYPHAL_RESET_PEAK/);
+  assert.match(native, /devctl\(fd, DCMD_CYPHAL_EXPORT_JSON[\s\S]+read\(fd, snapshot\.data[\s\S]+memcmp\(exported\.data, snapshot\.data/);
+  assert(native.includes('"--self-test"') && native.includes('"--pulse-test"'));
+});
+test('pulse client requires exactly one new rejection without frame admission', () => {
+  assert.match(native, /MsgReceivePulse\([\s\S]+stats\.checksum_errors == before\.checksum_errors \+ 1 && stats\.frames == before\.frames/);
+});
 test('C11 core explicitly assigns all five memory resources to the arena', () => {
   for (const key of ['tx_frame','tx_transfer','rx_payload','rx_session','rx_filters']) assert(core.includes('.' + key + ' = arena'));
   assert(!/\b(malloc|calloc|realloc)\s*\(/.test(core));
