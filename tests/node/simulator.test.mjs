@@ -114,6 +114,89 @@ test('burst stress advances by eight transfers and twenty-four frames', () => {
   assert.equal(b.sequence-frames,24);
   assert.equal(b.transfers-transfers,8);
 });
+test('injection decodes source, destination and TID independently of metadata', () => {
+  const b=new BusTwin('torque');
+  const [f]=segment(messageId(88,4),19,encode('abc'));
+  const result=b.devctl('INJECT_FRAME',{...f,source:17,destination:88,tid:0});
+  assert(result.valid && result.delivered);
+  assert.deepEqual(b.last,{source:88,destination:17,transfer_id:19,priority:4,payload_size:3,xxh3_64:'78af5f94892f3950'});
+});
+test('same TID is suppressed through the timeout boundary then admitted', () => {
+  const b=new BusTwin('torque');
+  const [f]=segment(messageId(88,4),19,encode('abc'));
+  const before=b.transfers;
+  assert(b.devctl('INJECT_FRAME',f).delivered);
+  b.ticks+=2000;
+  assert.equal(b.devctl('INJECT_FRAME',f).reason,'Duplicate TID');
+  b.ticks++;
+  assert(b.devctl('INJECT_FRAME',f).delivered);
+  assert.equal(b.transfers,before+2);
+});
+test('injection retains a partial transfer in the arena and frees it on completion', () => {
+  const b=new BusTwin('torque'), wire=held();
+  const n=b.transfers;
+  const head=b.devctl('INJECT_FRAME',wire[0]);
+  const live=b.arena.allocated;
+  assert(!head.delivered && b.partials.size===1);
+  wire[0].data[0]^=1;
+  assert(!b.devctl('INJECT_FRAME',wire[1]).delivered && b.transfers===n);
+  assert(b.devctl('INJECT_FRAME',wire[2]).delivered);
+  assert.equal(b.transfers,n+1);
+  assert.equal(head.total,3);
+  assert.equal(b.last.xxh3_64,xxh3(Uint8Array.from({length:187},(_,i)=>i)));
+  assert(b.arena.valid() && b.arena.allocated<live && !b.partials.size);
+});
+test('injection catches transfer CRC errors even with fresh per-frame checksums', () => {
+  const b=new BusTwin('torque'), wire=held(), n=b.transfers;
+  wire[1].data[10]^=1;
+  wire[1].checksum=frameChecksum(wire[1].id,wire[1].data);
+  for (const f of wire) b.devctl('INJECT_FRAME',f);
+  assert.equal(b.fault.reason,'Transfer CRC');
+  assert.equal(b.errors,1);
+  assert.equal(b.checksumErrors,0);
+  assert.equal(b.transfers,n);
+  assert(!b.partials.size && b.arena.valid() && b.pulses===1);
+  b.recover();
+  for (const f of held()) b.devctl('INJECT_FRAME',f);
+  assert.equal(b.transfers,n+1);
+});
+test('a stale partial transfer is reclaimed and its continuation goes undelivered', () => {
+  const b=new BusTwin('torque'), wire=held();
+  b.devctl('INJECT_FRAME',wire[0]);
+  const live=b.arena.allocated;
+  b.ticks+=30001;
+  assert.equal(b.devctl('INJECT_FRAME',wire[1]).reason,'No matching start');
+  assert(!b.partials.size && b.arena.allocated<live && b.arena.valid());
+});
+test('interleaved priorities complete independent reassembly slots', () => {
+  const b=new BusTwin('torque');
+  const slow=segment(messageId(88,6),1,new Uint8Array(187));
+  const fast=segment(messageId(88,1),2,new Uint8Array(124));
+  b.devctl('INJECT_FRAME',slow[0]);
+  b.devctl('INJECT_FRAME',fast[0]);
+  assert.equal(b.partials.size,2);
+  assert(b.devctl('INJECT_FRAME',fast[1]).delivered && b.last.priority===1);
+  b.devctl('INJECT_FRAME',slow[1]);
+  assert(b.devctl('INJECT_FRAME',slow[2]).delivered && b.last.priority===6);
+  assert.equal(b.partials.size,0);
+});
+test('unsupported routes count wire frames without delivering to a node', () => {
+  const b=new BusTwin('stress'), before=b.snapshot();
+  const [f]=segment(0x1234,2,encode('xyz'));
+  assert.equal(b.devctl('INJECT_FRAME',f).reason,'Unsubscribed');
+  assert.equal(b.transfers,before.transfers);
+  assert.equal(b.sequence,before.frames+1);
+});
+test('invalid tail toggle produces a transport fault and releases the RX slot', () => {
+  const b=new BusTwin('brake'), wire=held();
+  b.devctl('INJECT_FRAME',wire[0]);
+  const f=wire[1];
+  f.data[63]^=32;
+  f.checksum=frameChecksum(f.id,f.data);
+  const error=b.devctl('INJECT_FRAME',f);
+  assert(!error.valid && error.reason==='Tail sequence');
+  assert(!b.partials.size && b.arena.valid() && b.pulses===1);
+});
 test('peak reset leaves lifetime high-water statistics intact', () => {
   const b=new BusTwin('stress');
   const before=b.arena.peak;

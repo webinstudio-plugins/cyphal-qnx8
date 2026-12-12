@@ -13,6 +13,8 @@
     "sync": "node scripts/package_workbench.mjs",
     "audit:qnx": "node scripts/audit_qnx.mjs",
     "verify": "node scripts/verify_upstreams.mjs",
+    "verify:pages": "node scripts/verify_pages.mjs",
+    "verify:evidence": "node scripts/verify_evidence.mjs",
     "verify:online": "node scripts/verify_upstreams.mjs --online && node scripts/verify_baseline.mjs"
   },
   "devDependencies": {

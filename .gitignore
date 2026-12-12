@@ -1,6 +1,16 @@
 # Local credentials, environment, media and developer tools
 .env
 .env.*
+*.env
+*.env.*
+.npmrc
+.netrc
+_netrc
+*.kdbx
+*.keystore
+*.jks
+id_rsa
+id_ed25519
 *.pem
 *.key
 *.p12
@@ -40,6 +50,12 @@ compile_commands.json
 *.dll
 *.wasm
 *.map
+*.d
+*.elf
+*.out
+*.gcov
+*.profdata
+*.tsbuildinfo
 *.gcda
 *.gcno
 *.profraw
@@ -53,3 +69,4 @@ artifacts/
 *.ifs
 *.core
 core
+core.*

@@ -2,15 +2,15 @@
   "schema": "cyphalqnx.bench.v1",
   "host": "Linux x86_64",
   "compiler": "gcc", "version": "15.2.0", "sanitizers": "none",
-  "commit": "f2dcf3261d6e6ec7f58fee2958dca93941f6548d", "run_id": "48985705950", "attempt": "1",
+  "commit": "ab1f219b419b46dd3333a78213b3cdc08fc8ce55", "run_id": "48989534941", "attempt": "1",
   "iterations": 50000, "warmup": 1000, "unit": "ns",
   "histogram_upper_ns": [16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, null],
   "metrics": {
-    "o1heap_allocate": {"p50": 30, "p95": 30, "p99": 31, "max": 180, "sum_ns": 1308736, "histogram": [0, 49863, 126, 5, 6, 0, 0, 0, 0, 0, 0, 0, 0]},
-    "o1heap_free": {"p50": 30, "p95": 30, "p99": 31, "max": 6229, "sum_ns": 1271406, "histogram": [0, 49962, 23, 6, 6, 2, 0, 0, 0, 1, 0, 0, 0]},
-    "libcanard_loopback": {"p50": 1202, "p95": 1242, "p99": 1312, "max": 29934, "sum_ns": 60876724, "histogram": [0, 0, 0, 0, 0, 0, 0, 49914, 21, 40, 24, 1, 0]},
-    "yyjson_export": {"p50": 351, "p95": 380, "p99": 471, "max": 29283, "sum_ns": 18066890, "histogram": [0, 0, 0, 0, 0, 49562, 403, 8, 2, 19, 5, 1, 0]},
-    "xxh3_4096": {"p50": 90, "p95": 100, "p99": 110, "max": 37365, "sum_ns": 4678102, "histogram": [0, 0, 0, 49630, 354, 8, 3, 1, 0, 2, 1, 0, 1], "gb_per_s": 43.778438}
+    "o1heap_allocate": {"p50": 30, "p95": 30, "p99": 31, "max": 11377, "sum_ns": 1325368, "histogram": [0, 49754, 233, 2, 7, 1, 0, 1, 0, 1, 1, 0, 0]},
+    "o1heap_free": {"p50": 30, "p95": 30, "p99": 31, "max": 10406, "sum_ns": 1271234, "histogram": [0, 49945, 41, 6, 7, 0, 0, 0, 0, 0, 1, 0, 0]},
+    "libcanard_loopback": {"p50": 1201, "p95": 1241, "p99": 1442, "max": 20070, "sum_ns": 60735745, "histogram": [0, 0, 0, 0, 0, 0, 0, 49900, 35, 24, 38, 3, 0]},
+    "yyjson_export": {"p50": 361, "p95": 391, "p99": 601, "max": 32578, "sum_ns": 18667015, "histogram": [0, 0, 0, 0, 0, 49222, 741, 9, 10, 10, 7, 1, 0]},
+    "xxh3_4096": {"p50": 90, "p95": 100, "p99": 140, "max": 10034, "sum_ns": 4639804, "histogram": [0, 0, 0, 49286, 680, 27, 3, 2, 1, 0, 1, 0, 0], "gb_per_s": 44.139796}
   },
   "diagnostic": {"schema":"cyphalqnx.stats.v1","device":"/dev/cyphal0","arena_bytes":65536,"capacity":64960,"allocated":1280,"peak_allocated":17920,"window_peak":17920,"oom_count":0,"invariants":true,"frames":156076,"transfers":52028,"requests":1,"responses":1,"rx_errors":0,"checksum_errors":0,"source":88,"destination":17,"transfer_id":23,"priority":4,"payload_size":187,"xxh3_64":"465fc7da900d3b16"}
 }

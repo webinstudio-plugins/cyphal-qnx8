@@ -24,7 +24,7 @@ async function boot() {
   const views = {ports:'Port pack',bus:'Bus simulator',benchmarks:'Benchmarks & security',audit:'QNX integration audit'};
   function navigate() {
     const key=location.hash.slice(1);
-    if (key === 'main') { $('#main').focus(); return; }
+    if (key === 'main' && document.body.dataset.view) { $('#main').focus(); return; }
     const page=Object.hasOwn(views,key) ? key : 'ports';
     for (const name of Object.keys(views)) $('#'+name).hidden = name!==page;
     for (const link of $$('[data-page]')) {

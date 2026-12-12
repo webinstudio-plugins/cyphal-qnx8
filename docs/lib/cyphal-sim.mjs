@@ -19,6 +19,7 @@ export class BusTwin {
     this.arena = new Arena();
     this.tids = new Map();
     this.lastSeen = new Map();
+    this.partials = new Map();
     this.frames = [];
     this.pending = [];
     this.fragments = Array(48).fill(null);
@@ -85,17 +86,86 @@ export class BusTwin {
     }
   }
 
-  accept(job) {
-    const stream = job.mode === 'message' ? job.src : job.mode;
-    if (this.lastSeen.get(stream) === job.tid) return false;
-    const body = reassemble(job.wire);
-    this.lastSeen.set(stream,job.tid);
-    this.last = {source:job.src,destination:job.destination,priority:job.prio,transfer_id:job.tid,
+  releasePartial(id) {
+    const rx = this.partials.get(id);
+    if (rx) {
+      this.arena.free(rx.slot);
+      this.partials.delete(id);
+    }
+  }
+
+  record(frame) {
+    this.frames.unshift(frame);
+    this.frames.length = Math.min(this.frames.length,16);
+    return frame;
+  }
+
+  // Both queued traffic and device injection take the same receive path.
+  // Decode routes and the tail from the bytes, ignoring any display metadata.
+  ingest(frame) {
+    if (this.fault) return this.fault;
+    const {id,checksum} = frame;
+    const actual = frameChecksum(id,frame.data);
+    const data = frame.data.slice();
+    const now = this.ticks * this.preset.cadence;
+    for (const [key,rx] of this.partials) if (now - rx.at > 30000000) this.releasePartial(key);
+    const src = id & 127, prio = id >>> 26;
+    const mode = id === serviceId(true) ? 'request' : id === serviceId(false) ? 'response' : 'message';
+    const dest = src === 17 ? 42 : 17;
+    const tail = data.at(-1), tid = tail & 31;
+    const start = !!(tail & 128), end = !!(tail & 64);
+    const entry = {id,data,checksum,tid,mode,source:src,destination:dest,name:nodes[src],
+      priority:priorities[prio],part:1,total:end?1:'?',valid:true,delivered:false};
+    const reject = reason => {
+      ++this.pulses;
+      if (actual !== checksum) ++this.checksumErrors;
+      else { ++this.errors; this.releasePartial(id); }
+      this.fault = this.record({...entry,actual,valid:false,reason});
+      return this.fault;
+    };
+    if (actual !== checksum) {
+      // Corruption replays a displayed packet. A rejected envelope does not
+      // advance the frame counter and must not disturb any RX allocation.
+      entry.seq = frame.seq ?? this.sequence;
+      entry.part = frame.part ?? entry.part;
+      entry.total = frame.total ?? entry.total;
+      return reject('XXH3 mismatch');
+    }
+    entry.seq = ++this.sequence;
+    if (!Object.hasOwn(nodes,src) || (mode === 'message' && id !== messageId(src,prio))) {
+      return {...entry,reason:'Unsubscribed'};
+    }
+    const route = mode === 'message' ? src : mode;
+    const seen = this.lastSeen.get(route);
+    if (start && mode !== 'response' && seen?.tid === tid && now - seen.at <= 2000000) {
+      return this.record({...entry,reason:'Duplicate TID'});
+    }
+    if (start) {
+      this.releasePartial(id);
+      if (!this.session.has(route)) this.session.set(route, this.reserve(192,'rx'));
+      if (!end) this.partials.set(id,{at:now,tid,wire:[],slot:this.reserve(288,'rx')});
+    }
+    const rx = this.partials.get(id);
+    if (!start && (!rx || rx.tid !== tid)) return this.record({...entry,reason:'No matching start'});
+    const wire = rx?.wire ?? [];
+    entry.part = wire.length+1;
+    if (!!(tail & 32) !== (wire.length%2 === 0) || (!end && data.length !== 64) ||
+        (!end && wire.length >= 4)) return reject('Tail sequence');
+    wire.push(entry);
+    if (!end) return this.record(entry);
+    for (const part of wire) part.total = wire.length;
+    let body;
+    try { body = reassemble(wire); }
+    catch (error) { return reject(error.message); }
+    this.lastSeen.set(route,{tid,at:rx?.at ?? now});
+    this.releasePartial(id);
+    this.last = {source:src,destination:dest,priority:prio,transfer_id:tid,
       payload_size:body.length,xxh3_64:xxh3(body)};
     ++this.transfers;
-    if (job.mode === 'request') ++this.requests;
-    if (job.mode === 'response') ++this.responses;
-    return true;
+    if (mode === 'request') ++this.requests;
+    if (mode === 'response') ++this.responses;
+    entry.delivered = true;
+    return this.record(entry);
   }
 
   step() {
@@ -103,24 +173,15 @@ export class BusTwin {
     if (this.preset.key === 'stress') this.fragment();
     const jobs = this.pending.shift();
     for (const job of jobs) {
-      const route = job.mode === 'message' ? job.src : job.mode;
-      if (!this.session.has(route)) this.session.set(route, this.reserve(192, 'rx'));
-      const slot = job.wire.length > 1 && this.reserve(288, 'rx');
       try {
-        this.accept(job);
         for (const frame of job.wire) {
-          this.frames.unshift({...frame,seq:++this.sequence,source:job.src,destination:job.destination,
-            name:nodes[job.src],priority:priorities[job.prio],mode:job.mode,valid:true});
+          const result = this.ingest(frame);
+          if (!result.valid) throw new Error(result.reason);
         }
-      } catch (e) {
-        ++this.errors;
-        throw e;
       } finally {
-        if (slot) this.arena.free(slot);
         for (const b of job.blocks) this.arena.free(b);
       }
     }
-    this.frames.length = Math.min(this.frames.length, 16);
     this.queue(this.ticks + this.preset.depth);
     ++this.ticks;
     return jobs;
@@ -153,16 +214,7 @@ export class BusTwin {
       case 'RESET_PEAK': this.arena.resetPeak(); return this.arena.windowPeak;
       case 'EXPORT_JSON': return JSON.stringify({origin:'Interactive Browser Twin',scenario:this.preset.name,
         virtual_us:this.ticks*this.preset.cadence,diagnostic:this.snapshot()},null,2);
-      case 'INJECT_FRAME': {
-        const actual = frameChecksum(frame.id,frame.data);
-        if (actual === frame.checksum) return {valid:true};
-        ++this.checksumErrors;
-        ++this.pulses;
-        this.fault = {...frame,actual,valid:false};
-        this.frames.unshift(this.fault);
-        this.frames.length = Math.min(this.frames.length,16);
-        return this.fault;
-      }
+      case 'INJECT_FRAME': return this.ingest(frame);
       default: throw new Error('Unknown devctl');
     }
   }
