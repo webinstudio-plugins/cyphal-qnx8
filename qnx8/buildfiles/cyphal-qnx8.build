@@ -1,0 +1,23 @@
+# QNX OS 8.0 IFS fragment. Keep the BSP's existing bootstrap, for example
+# [virtual=aarch64le,raw] .bootstrap = { ... }
+# or its x86_64 counterpart. Merge this script into the board's +script.
+# The BSP must supply the combined secpol.bin, loader, libc and dependencies.
+# Omit duplicate startup lines if the board already loads policy and slogger2.
+[+script] .cyphal-start = {
+    secpolpush /proc/boot/secpol.bin
+    slogger2
+    waitfor /dev/slog2
+    on -T cyphal_bus_t -u 120:120 cyphal_resmgr &
+    waitfor /dev/cyphal0 5
+}
+
+# Include these from the matching CPU sysroot and staging directory.
+secpolpush
+secpol
+slogger2
+slog2info
+on
+libslog2.so
+[perms=0755] cyphal_resmgr
+# Optional network service for board-specific diagnostics. Loopback does not start it.
+io-sock

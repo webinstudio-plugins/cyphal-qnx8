@@ -30,6 +30,7 @@ Testing/
 compile_commands.json
 *.o
 *.obj
+*.pdb
 *.exe
 *.so
 *.so.*

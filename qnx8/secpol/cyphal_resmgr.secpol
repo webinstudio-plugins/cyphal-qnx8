@@ -1,0 +1,16 @@
+# Merge with the board policy that defines the slogger2_t service type.
+type cyphal_bus_t;
+type cyphal_client_t;
+
+# Allow the non-root service to attach once. It denies and locks these
+# two initially adjustable abilities before servicing any client messages.
+allow cyphal_bus_t self:ability {
+    nonroot
+    unlock
+    public_channel
+    pathspace
+};
+allow_attach cyphal_bus_t /dev/cyphal0;
+
+allow cyphal_bus_t slogger2_t:channel connect;
+allow cyphal_client_t cyphal_bus_t:channel connect;

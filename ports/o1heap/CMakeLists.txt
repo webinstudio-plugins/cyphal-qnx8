@@ -11,6 +11,10 @@ add_library(o1heap STATIC "${UPSTREAM_DIR}/o1heap.c")
 target_include_directories(o1heap PUBLIC "${UPSTREAM_DIR}")
 target_compile_options(o1heap PRIVATE -Wall -Wextra -Werror)
 
+if(WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 8)
+    # LLP64 hosts have a 32-bit long and 64-bit size_t.
+    target_compile_definitions(o1heap PRIVATE O1HEAP_CLZ=__builtin_clzll)
+endif()
 install(TARGETS o1heap ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}")
 install(FILES "${UPSTREAM_DIR}/o1heap.h" DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
 install(FILES "${UPSTREAM_DIR}/LICENSE" DESTINATION "share/licenses/o1heap")

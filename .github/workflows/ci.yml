@@ -52,3 +52,23 @@ jobs:
             pkg="$(basename "$(find "$dest" -name '*.pc')" .pc)"
             PKG_CONFIG_PATH="$dest/lib/pkgconfig" pkg-config --validate "$pkg"
           done
+      - name: Compile C11 transport, host harness and integration tests
+        run: |
+          san=OFF
+          if [ "$CC" = clang ]; then san=ON; fi
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCYPHAL_SANITIZERS="$san"
+          cmake --build build --verbose --parallel 2
+      - name: Exercise C11 transport, device commands and heap interposition
+        run: ctest --test-dir build --verbose --output-on-failure
+      - name: Measure 50,000 samples per operation on Linux x86_64
+        run: |
+          mkdir -p benchmarks
+          ./build/cyphal_qnx_bench --iterations 50000 --json benchmarks/ci_linux_x86_64_results.json
+          node scripts/check_benchmark.mjs benchmarks/ci_linux_x86_64_results.json "$CC"
+          cat benchmarks/ci_linux_x86_64_results.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.cc == 'gcc' && 'ci-benchmark-results' || 'ci-benchmark-clang-sanitized' }}
+          path: benchmarks/ci_linux_x86_64_results.json
+          if-no-files-found: error
+          retention-days: 90
