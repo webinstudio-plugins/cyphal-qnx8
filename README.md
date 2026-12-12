@@ -119,7 +119,9 @@ npm run screenshots
 npm start
 ```
 
-The workbench serves fonts, scripts and data from [docs/](docs/). The tests use CPU-only headless Chromium at 1440×900, 1280×800 and 390×844. After editing any mirrored recipe, native source or report, run `npm run sync` and `npm test`. The catalog contains exact source text with no build-time network dependencies.
+The workbench serves fonts, scripts and data from [docs/](docs/). The tests use CPU-only headless Chromium across 15 viewport sizes, including 1440×900, 1280×800 and 390×844. After editing any mirrored recipe, native source or report, run `npm run sync` and `npm test`. The catalog contains exact source text with no build-time network dependencies.
+
+On Windows, run the Node checks with `npm.cmd test` after installing CMake. The suite accepts a `CMAKE_COMMAND` override or a project-local CMake installed with `python -m pip install --target .local/deps cmake`.
 
 | Command | Checks |
 | --- | --- |

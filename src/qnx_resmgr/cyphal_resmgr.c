@@ -11,9 +11,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+// Define the POSIX-layer OCB type before the dispatch and resmgr headers.
+#include <sys/iofunc.h>
+#include <sys/resmgr.h>
 #include <sys/dispatch.h>
 #include <sys/dcmd_misc.h>
-#include <sys/iofunc.h>
 #include <sys/iomsg.h>
 #include <sys/neutrino.h>
 #include <sys/procmgr.h>
@@ -64,6 +66,7 @@ static void release_ocb(iofunc_ocb_t *ocb)
 
 static int io_read(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *ocb)
 {
+    if (ctp->size < sizeof(msg->i)) return EBADMSG;
     const int rc = iofunc_read_verify(ctp, msg, ocb, NULL);
     if (rc != EOK) return rc;
     if ((msg->i.xtype & _IO_XTYPE_MASK) != _IO_XTYPE_NONE) return ENOSYS;
@@ -78,6 +81,7 @@ static int io_read(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *ocb)
     const size_t pos = (size_t)ocb->offset;
     const size_t left = pos < state->size ? state->size - pos : 0;
     const size_t n = count < left ? count : left;
+    if ((size_t)ctp->info.dstmsglen < n) return EMSGSIZE;
     _IO_SET_READ_NBYTES(ctp, n);
     if (!n) return _RESMGR_NPARTS(0);
     ocb->offset += (off_t)n;
@@ -122,6 +126,7 @@ static int inject(CyphalFrame *frame)
 
 static int io_write(resmgr_context_t *ctp, io_write_t *msg, RESMGR_OCB_T *ocb)
 {
+    if (ctp->size < sizeof(msg->i)) return EBADMSG;
     int rc = iofunc_write_verify(ctp, msg, ocb, NULL);
     if (rc != EOK) return rc;
     if ((msg->i.xtype & _IO_XTYPE_MASK) != _IO_XTYPE_NONE) return ENOSYS;
@@ -140,9 +145,16 @@ static int io_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb)
     if (ctp->size < sizeof(msg->i)) return EBADMSG;
     const int def = iofunc_devctl_default(ctp, msg, ocb);
     if (def != _RESMGR_DEFAULT) return def;
-    if (!ctp->rcvid || ctp->offset != 0 || (msg->i.combine_len & _IO_COMBINE_FLAG)) return EINVAL;
+    if (!ctp->rcvid) return EINVAL;
     const int cmd = (int)msg->i.dcmd;
-    const size_t size = msg->i.nbytes;
+    // Use the received extent, including any remote part. A client's declared
+    // byte count and combine length are not authoritative.
+    const size_t size = resmgr_msggetsize(ctp, sizeof(msg->i), NULL, NULL);
+    // A combined request may start near the end of the receive buffer.
+    // Place the reply at its beginning after consuming all input fields.
+    io_devctl_t *const response = (io_devctl_t *)ctp->msg;
+    if (ctp->msg_max_size < sizeof(response->o) ||
+        (size_t)ctp->info.dstmsglen < sizeof(response->o)) return EMSGSIZE;
     const bool mutating = cmd == (int)DCMD_CYPHAL_INJECT_FRAME || cmd == (int)DCMD_CYPHAL_RESET_PEAK;
     if (!(ocb->ioflag & (mutating ? _IO_FLAG_WR : _IO_FLAG_RD))) return EBADF;
     size_t reply = 0;
@@ -171,17 +183,18 @@ static int io_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb)
     case DCMD_CYPHAL_GET_STATS:
     case DCMD_CYPHAL_EXPORT_JSON:
         reply = cmd == (int)DCMD_CYPHAL_GET_STATS ? sizeof(CyphalStats) : sizeof(CyphalJson);
-        if (size != reply || (size_t)ctp->info.dstmsglen < sizeof(msg->o) + reply) return EMSGSIZE;
-        rc = cyphal_devctl(&bus, cmd, _IO_OUTPUT_PAYLOAD(msg), reply);
+        if (ctp->msg_max_size < sizeof(response->o) + reply ||
+            (size_t)ctp->info.dstmsglen < sizeof(response->o) + reply) return EMSGSIZE;
+        rc = cyphal_devctl(&bus, cmd, _IO_OUTPUT_PAYLOAD(response), reply);
         if (rc == EOK && cmd == (int)DCMD_CYPHAL_GET_STATS) fault_pending = false;
         break;
     default:
         return ENOTTY;
     }
     if (rc != EOK) return rc;
-    memset(&msg->o, 0, sizeof(msg->o));
-    msg->o.nbytes = (int)reply;
-    return _RESMGR_PTR(ctp, &msg->o, sizeof(msg->o) + reply);
+    memset(&response->o, 0, sizeof(response->o));
+    response->o.nbytes = (uint32_t)reply;
+    return _RESMGR_PTR(ctp, &response->o, sizeof(response->o) + reply);
 }
 
 static int io_notify(resmgr_context_t *ctp, io_notify_t *msg, RESMGR_OCB_T *ocb)

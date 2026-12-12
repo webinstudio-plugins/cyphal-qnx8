@@ -60,11 +60,17 @@ async function checkLayout(p,desktop=false) {
   assert.deepEqual(problems,[]);
 }
 
-for(const [width,height] of [[1440,900],[1280,800],[390,844]]) {
+const viewports = [
+  [1440,900],[1280,800],[390,844],
+  [320,680],[360,780],[412,915],[540,780],
+  [768,1024],[820,980],[930,840],[1024,768],
+  [1100,740],[1170,768],[1366,768],[1920,1080]
+];
+for(const [width,height] of viewports) {
   for(const view of scenarios) {
     test(view+' · '+width+'×'+height+' fits without control collisions',async()=>{
       await visit(view,async p=>{
-        await checkLayout(p,width>1000);
+        await checkLayout(p,width>=1280 && height>=800);
         if(view==='bus') {
           await p.locator('#corrupt').click();
           await checkLayout(p);

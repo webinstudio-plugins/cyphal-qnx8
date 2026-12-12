@@ -69,4 +69,4 @@ artifacts/
 *.ifs
 *.core
 core
-core.*
+core.[0-9]*

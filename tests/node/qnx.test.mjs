@@ -24,7 +24,19 @@ test('read freezes short reads, validates offset and sets the exact length', () 
 test('devctl gates write access and checks input and output sizes', () => {
   assert.match(native, /_IO_FLAG_WR : _IO_FLAG_RD/);
   assert.match(native, /resmgr_msgget\(ctp, &frame, size, sizeof\(msg->i\)\) != \(int\)size/);
-  assert.match(native, /dstmsglen < sizeof\(msg->o\) \+ reply/);
+  assert.match(native, /dstmsglen < sizeof\(response->o\) \+ reply/);
+});
+test('reject a handler that trusts the client devctl length field', () => {
+  assert.throws(() => nativeCheck(native.replace('resmgr_msggetsize(ctp, sizeof(msg->i), NULL, NULL)', 'msg->i.nbytes')), /untrusted/);
+});
+test('reply is bounded by both receive storage and the client capacity', () => {
+  for (const field of ['ctp->msg_max_size','ctp->info.dstmsglen']) {
+    assert.throws(() => nativeCheck(native.replaceAll(field, '65536')), /missing IPC/);
+  }
+});
+test('iofunc OCB definitions precede the resource manager framework', () => {
+  const bad=native.replace('#include <sys/iofunc.h>', '').replace('#include <sys/dispatch.h>', '#include <sys/dispatch.h>\n#include <sys/iofunc.h>');
+  assert.throws(() => nativeCheck(bad),/OCB header order/);
 });
 test('native ingress advances monotonic time before transport admission', () => {
   assert.match(native, /clock_gettime\(CLOCK_MONOTONIC[\s\S]+cyphal_poll_at\(&bus, us\)[\s\S]+cyphal_devctl\(&bus, DCMD_CYPHAL_INJECT_FRAME/);

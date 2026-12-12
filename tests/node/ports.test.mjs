@@ -1,11 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { digest, manifest, notices, verifyPackage } from '../../scripts/verify_upstreams.mjs';
 
 const read = path => readFileSync(path, 'utf8');
+// A local pip --target install makes the parser checks usable on Windows
+// without changing PATH or installing compiler tooling system-wide.
+const portable = resolve('.local/deps/cmake/data/bin/cmake.exe');
+const cmake = process.env.CMAKE_COMMAND ||
+  (process.platform === 'win32' && existsSync(portable) ? portable : 'cmake');
 const baseline = JSON.parse(read('qnx8/ports-baseline.json'));
 test('the pinned baseline inventories 153 distinct ports and both reference recipes', () => {
   assert.equal(new Set(baseline.ports).size, 153);
@@ -49,12 +54,12 @@ for (const pkg of manifest.packages) {
       assert.equal(get(leaf + '/Makefile').trim(), 'include ../common.mk');
     });
     check(variant + ' toolchain evaluates in CMake script mode', () => {
-      execFileSync('cmake', ['-DPORT=' + resolve(dir).replaceAll('\\','/'), '-DCMAKE_SYSTEM_PROCESSOR=' + variant,
+      execFileSync(cmake, ['-DPORT=' + resolve(dir).replaceAll('\\','/'), '-DCMAKE_SYSTEM_PROCESSOR=' + variant,
         '-DEXPECT_CPU=' + cpu, '-P', 'tests/node/toolchain.cmake'], {stdio:'pipe'});
     });
   }
   check('toolchain refuses a missing SDK environment', () => {
-    assert.throws(() => execFileSync('cmake', ['-P',dir + '/qnx.nto.toolchain.cmake'], {env:{...process.env,QNX_HOST:'',QNX_TARGET:''},stdio:'pipe'}), /QNX_HOST is unset/);
+    assert.throws(() => execFileSync(cmake, ['-P',dir + '/qnx.nto.toolchain.cmake'], {env:{...process.env,QNX_HOST:'',QNX_TARGET:''},stdio:'pipe'}), /QNX_HOST is unset/);
   });
   check('CMake installs library, headers, pkg-config and a CTest smoke test', () => {
     const cm = get('CMakeLists.txt');

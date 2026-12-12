@@ -39,9 +39,17 @@ export function imageCheck(input) {
 export function nativeCheck(input) {
   const native = input.split('#ifdef __QNX__')[1]?.split('#else')[0];
   assert(native, 'missing native branch');
-  for (const header of ['sys/dispatch.h','sys/iofunc.h','sys/neutrino.h','sys/procmgr.h','sys/slog2.h','sys/dcmd_misc.h','devctl.h']) {
+  for (const header of ['sys/dispatch.h','sys/iofunc.h','sys/resmgr.h','sys/neutrino.h','sys/procmgr.h','sys/slog2.h','sys/dcmd_misc.h','devctl.h']) {
     assert(native.includes('#include <' + header + '>'), header);
   }
+  for (const header of ['sys/dispatch.h','sys/resmgr.h']) {
+    assert(native.indexOf('#include <sys/iofunc.h>') < native.indexOf('#include <' + header + '>'), 'OCB header order');
+  }
+  const devctl = native.slice(native.indexOf('static int io_devctl('), native.indexOf('static int io_notify('));
+  assert(!/msg->i\.(nbytes|combine_len)/.test(devctl), 'untrusted devctl size');
+  for (const check of ['ctp->size < sizeof(msg->i)', 'resmgr_msggetsize(ctp, sizeof(msg->i), NULL, NULL)',
+    'ctp->msg_max_size < sizeof(response->o) + reply','ctp->info.dstmsglen < sizeof(response->o) + reply',
+    '_IO_OUTPUT_PAYLOAD(response)']) assert(devctl.includes(check), 'missing IPC check ' + check);
   const order = ['dispatch_create_channel(-1, DISPATCH_FLAG_NOLOCK)', 'iofunc_func_init(', 'iofunc_attr_init(',
     'resmgr_attach(dpp, &options, "/dev/cyphal0", _FTYPE_ANY', 'procmgr_ability(', 'dispatch_context_alloc(', 'dispatch_block('];
   let previous = -1;
