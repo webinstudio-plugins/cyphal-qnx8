@@ -1,0 +1,42 @@
+const paths = {
+  pack:'<path d="m12 3 10 5-10 5L2 8l10-5Zm-10 9 10 5 10-5M2 16l10 5 10-5"/>',
+  bus:'<path d="M2 12h5L10 4l4 16 3-8h5"/>',
+  chart:'<path d="M3 19V5m0 14h18M8 15v-4m5 4V5m5 10V8"/>',
+  chip:'<rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6" rx=".7"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/>',
+  network:'<circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.5 10.5 15.4 6.5m-6.9 7 6.9 4"/>',
+  json:'<path d="M9 3H8c-2 0-2 2-2 3v3q0 3-3 3 3 0 3 3v3c0 1 0 3 2 3h1m6-18h1c2 0 2 2 2 3v3q0 3 3 3-3 0-3 3v3c0 1 0 3-2 3h-1"/>',
+  hash:'<path d="M10 3 6 21M18 3l-4 18M4 9h17M3 15h17"/>',
+  right:'<path d="m9 6 6 6-6 6"/>', arrow:'<path d="M3 12h17m-6-6 6 6-6 6"/>',
+  back:'<path d="M21 12H4m6-6-6 6 6 6"/>',
+  external:'<path d="M6 18 18 6M6 6h12v12"/>',
+  check:'<path d="m4 12 5 5L20 6"/>',
+  verified:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+  shield:'<path d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5l8-3Z"/><path d="m8.5 11.8 2.3 2.4 4.7-5"/>',
+  branch:'<circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="7" r="2.5"/><path d="M6 7.5v9m12-7v2q0 3-4 3h-4q-4 0-4 2"/>',
+  file:'<path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h5"/>',
+  folder:'<path d="M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Z"/>',
+  code:'<path d="m7 6-6 6 6 6m10-12 6 6-6 6m-3-15-4 18"/>',
+  copy:'<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V5q0-2-2-2H5q-2 0-2 2v9q0 2 2 2h3"/>',
+  expand:'<path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/>',
+  terminal:'<path d="m4 6 6 6-6 6m9 0h7"/>',
+  play:'<path d="M6 4v16l13-8Z" fill="currentColor"/>',
+  pause:'<path d="M8 5v14m8-14v14" stroke-width="4"/>',
+  step:'<path d="M5 5v14l10-7ZM19 5v14"/>',
+  reset:'<path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/>',
+  down:'<path d="m5 9 7 7 7-7"/>',
+  download:'<path d="M12 3v12m-5-5 5 5 5-5M3 16v4h18v-4"/>',
+  close:'<path d="M6 6l12 12M18 6 6 18"/>',
+  alert:'<path d="m12 3 10 17H2L12 3Zm0 6v5m0 3v.2"/>',
+  bolt:'<path d="M13 2 4 14h7l-1 8L20 9h-8Z"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
+  grid:'<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 8v.1m0 3v5"/>',
+  lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>',
+  git:'<circle cx="12" cy="12" r="3"/><path d="M2 12h7m6 0h7"/>',
+  repo:'<path d="M8 3h12v18H8a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Zm-3 15a3 3 0 0 1 3-3h12M9 7h7M9 10h4"/>',
+  pulse:'<path d="M2 15h4V6h6v12h6v-8h4"/>'
+};
+
+export function icon(name,size=18) {
+  return `<svg width="${size}" height="${size}" class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${paths[name] || ''}</svg>`;
+}

@@ -7,6 +7,9 @@
   "engines": { "node": ">=22" },
   "scripts": {
     "test": "node --test tests/node/*.test.mjs",
+    "test:browser": "node --test tests/browser/*.test.mjs",
+    "screenshots": "node scripts/screenshots.mjs",
+    "start": "node scripts/serve.mjs",
     "sync": "node scripts/package_workbench.mjs",
     "audit:qnx": "node scripts/audit_qnx.mjs",
     "verify": "node scripts/verify_upstreams.mjs",

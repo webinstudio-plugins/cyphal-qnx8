@@ -4,7 +4,7 @@ import { xxh3 } from './xxh3.mjs';
 import { priorities, nodes, messageId, serviceId, segment, reassemble, frameChecksum } from './can-fd.mjs';
 
 export const presets = [
-  { key:'brake', name:'ADAS Brake-by-Wire Emergency Override', depth:10, cadence:5000 },
+  { key:'brake', name:'ADAS Brake-by-Wire Emergency Override', depth:18, cadence:5000 },
   { key:'torque', name:'Surgical Robotics 1 kHz Torque Telemetry', depth:32, cadence:1000 },
   { key:'stress', name:'CAN-FD Fragmentation & Burst Stress Test', depth:2, cadence:2000 }
 ];

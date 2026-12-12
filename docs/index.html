@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0e12">
+  <meta name="description" content="Explore four proposed QNX 8.0 ports, a Cyphal/CAN FD browser twin and measured C11 Linux benchmarks. QNX target files are structurally audited.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'">
+  <title>CyphalQNX 8.0 · Port pack</title>
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/SpaceGrotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/JetBrainsMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="bus.css">
+  <link rel="stylesheet" href="benchmarks.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a href="#main" class="skip">Skip to workbench</a>
+  <header class="topbar">
+    <div class="shell top-row">
+      <a class="brand" href="#ports" aria-label="CyphalQNX 8.0 home">
+        <img src="mark.svg" width="37" height="37" alt="">
+        <span>Cyphal<b>QNX</b></span><small>8.0</small>
+      </a>
+      <nav aria-label="Workbench views">
+        <a href="#ports" data-page="ports"><i data-icon="pack"></i>Port pack</a>
+        <a href="#bus" data-page="bus"><i data-icon="bus"></i>Bus simulator</a>
+        <a href="#benchmarks" data-page="benchmarks"><i data-icon="chart"></i>Benchmarks <span>&amp; security</span></a>
+      </nav>
+      <div class="links">
+        <a class="ci-link" id="ci-link" title="Open the measured GitHub Actions run"><i class="led"></i>CI passed</a>
+        <a class="repo-link" href="https://github.com/webinstudio-plugins/cyphal-qnx8" aria-label="Open GitHub repository"><i data-icon="repo"></i>GitHub<i data-icon="external"></i></a>
+      </div>
+    </div>
+  </header>
+  <main class="shell" id="main" tabindex="-1">
+    <noscript>This workbench requires JavaScript. The complete sources and reports are available on GitHub.</noscript>
+    <section id="ports" aria-labelledby="port-heading" hidden>
+      <div class="hero">
+        <div class="art"></div>
+        <div class="hero-copy">
+          <span class="eyebrow"><i class="stripes"></i>QNX SDP 8.0</span>
+          <h1 id="port-heading">Open-source port pack</h1>
+          <p>Four embedded C libraries for Cyphal on QNX OS 8.0.</p>
+          <div class="targets">
+            <span><i data-icon="chip"></i>aarch64le</span><span><i data-icon="chip"></i>x86_64</span>
+            <a class="audit-link" href="#audit"><i data-icon="shield"></i>QNX structural audit<i data-icon="arrow"></i></a>
+          </div>
+        </div>
+      </div>
+      <div class="port-layout">
+        <div class="library">
+          <div class="section-title"><h2>Port library</h2><span class="counter">04</span></div>
+          <div id="libraries" aria-label="Select a port"></div>
+          <a id="baseline" class="baseline"></a>
+        </div>
+        <article class="panel inspector">
+          <div class="inspector-bar"><div id="selected-port"></div><div id="port-ref"></div></div>
+          <div class="code-header">
+            <div class="file-tabs" id="file-tabs" aria-label="Recipe files"></div>
+            <button class="bare copy" data-copy="recipe"><i data-icon="copy"></i>Copy</button>
+            <button class="bare square" data-expand="recipe" title="Expand source" aria-label="Expand source"><i data-icon="expand"></i></button>
+          </div>
+          <div class="editor" id="recipe" tabindex="0" aria-label="Recipe source"></div>
+          <div class="code-foot">
+            <span class="path" id="recipe-path"></span>
+            <a class="textlink" href="#audit">Inspect QNX integration<i data-icon="arrow"></i></a>
+          </div>
+        </article>
+      </div>
+    </section>
+    <section id="bus" aria-labelledby="bus-heading" hidden></section>
+    <section id="benchmarks" aria-labelledby="bench-heading" hidden></section>
+    <section id="audit" aria-labelledby="audit-heading" hidden></section>
+    <footer>
+      <span><i data-icon="terminal"></i>Linux x86_64 CI <b>GCC + Clang · ASan / UBSan</b></span>
+      <span><i data-icon="info"></i>QNX 8.0 <b>Structural review only · No target run</b></span>
+    </footer>
+  </main>
+  <dialog id="detail"><div class="dialog-head"><h2 id="dialog-title"></h2><button class="bare square" data-close aria-label="Close dialog"><i data-icon="close"></i></button></div><div id="dialog-body"></div></dialog>
+  <div class="toast" id="notice" role="status" aria-live="polite"></div>
+</body>
+</html>

@@ -29,7 +29,7 @@ export function imageCheck(input) {
   const text = uncomment(input);
   assert.match(input, /\[virtual=aarch64le,raw\]/);
   assert.match(text, /\[\+script\]\s+\.cyphal-start\s*=\s*\{[^}]*secpolpush \/proc\/boot\/secpol\.bin[^}]*slogger2[^}]*on -T cyphal_bus_t -u [1-9]\d*:[1-9]\d* cyphal_resmgr &[^}]*waitfor \/dev\/cyphal0 5\s*\}/);
-  for (const name of ['secpol','secpolpush','slogger2','slog2info','io-sock','on','libslog2.so']) {
+  for (const name of ['secpol','secpolpush','slogger2','slog2info','io-sock','on','libslog2.so','libsecpol.so','/proc/boot/secpol.bin=secpol.bin']) {
     assert(text.split('\n').includes(name), name + ' missing in IFS');
   }
   assert.match(text, /\[perms=0755\] cyphal_resmgr/);
