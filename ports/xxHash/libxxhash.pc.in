@@ -1,0 +1,9 @@
+prefix=@CMAKE_INSTALL_PREFIX@
+libdir=${prefix}/@CMAKE_INSTALL_LIBDIR@
+includedir=${prefix}/include
+
+Name: xxHash
+Description: Non-cryptographic XXH3 integrity checksums
+Version: @PROJECT_VERSION@
+Libs: -L${libdir} -lxxhash
+Cflags: -I${includedir}

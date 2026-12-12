@@ -1,0 +1,16 @@
+{
+  "name": "cyphal-qnx8",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test tests/node/*.test.mjs",
+    "verify": "node scripts/verify_upstreams.mjs",
+    "verify:online": "node scripts/verify_upstreams.mjs --online && node scripts/verify_baseline.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.66.0"
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "schema": 1,
+  "packages": [
+    {
+      "name": "o1heap",
+      "repo": "pavel-kirienko/o1heap",
+      "tag": "3.0.0",
+      "commit": "388a73fd9007300e5130c5fe352d9ce3288b6dde",
+      "released": "2026-02-09T17:28:23Z",
+      "license": "MIT",
+      "files": [
+        {
+          "path": "third_party/o1heap/o1heap.c",
+          "upstream": "o1heap/o1heap.c",
+          "sha256": "16b1cdf64c8c999481e5a34f1688c3cd95c8f7c2b7535977e7c4211b3fc0f75a"
+        },
+        {
+          "path": "third_party/o1heap/o1heap.h",
+          "upstream": "o1heap/o1heap.h",
+          "sha256": "ae5fcfd3e87393782290f527a3ba7313795e158059c4a9b31354f6c5b9abb7fd"
+        },
+        {
+          "path": "third_party/o1heap/LICENSE",
+          "upstream": "LICENSE",
+          "sha256": "9b853befdac9b2907131427795b66e0dbfdd0cfa8ecd25a58167893b8c1f0f4d"
+        }
+      ]
+    },
+    {
+      "name": "libcanard",
+      "repo": "OpenCyphal/libcanard",
+      "tag": "v5.0.0",
+      "commit": "f82291298ef19cf2ae1abee75007a5d8fae83801",
+      "released": "2026-10-21T11:14:18Z",
+      "license": "MIT",
+      "files": [
+        {
+          "path": "third_party/libcanard/canard.c",
+          "upstream": "libcanard/canard.c",
+          "sha256": "8d877424a4f9477b3c3b9d97e59e09c2e996d42303b3a7c854ebffc87b00bfa7"
+        },
+        {
+          "path": "third_party/libcanard/canard.h",
+          "upstream": "libcanard/canard.h",
+          "sha256": "f988b8397ed732b517f43277c71a0dc827d4d458f94fc6166b494e3f04f607e1"
+        },
+        {
+          "path": "third_party/libcanard/cavl2.h",
+          "upstream": "lib/cavl2/cavl2.h",
+          "sha256": "bf47d2fdaef7f62b183bb2657da90a917cf53c83e65aae34225e15e91b858f61"
+        },
+        {
+          "path": "third_party/libcanard/LICENSE",
+          "upstream": "LICENSE",
+          "sha256": "934d5e95989bc74ebdc8f58b1d3be8f5c53eab5cf625145a59fb2fad1d5bb29f"
+        }
+      ]
+    },
+    {
+      "name": "yyjson",
+      "repo": "ibireme/yyjson",
+      "tag": "0.13.0",
+      "commit": "6447536015f3d600f3d65323b10976103b337ca7",
+      "released": "2026-09-08T18:21:12Z",
+      "license": "MIT",
+      "files": [
+        {
+          "path": "third_party/yyjson/yyjson.c",
+          "upstream": "src/yyjson.c",
+          "sha256": "d2d58ef0a3b2267862dc363832c4f3185fd375aea933d5d3419d1a940d6ece2e"
+        },
+        {
+          "path": "third_party/yyjson/yyjson.h",
+          "upstream": "src/yyjson.h",
+          "sha256": "ef803cda5c06b8962face6dfa39c3284b3bcf3e73f4d7317664690cc779679ca"
+        },
+        {
+          "path": "third_party/yyjson/LICENSE",
+          "upstream": "LICENSE",
+          "sha256": "45e384d3d52c73cba3a64d6e6c25d47cd738cd8a55c30629e3201046eda62947"
+        }
+      ]
+    },
+    {
+      "name": "xxHash",
+      "repo": "Cyan4973/xxHash",
+      "tag": "v0.8.4",
+      "commit": "c87183a77d67f7d37e3d2d1b7eaac5e7c695e4f0",
+      "released": "2026-09-19T00:32:26Z",
+      "license": "BSD-2-Clause",
+      "files": [
+        {
+          "path": "third_party/xxHash/xxhash.c",
+          "upstream": "xxhash.c",
+          "sha256": "5c3591fe6e6c86a619eb26760e9520e37a6fd5152882ab5ad93f912e2a855966"
+        },
+        {
+          "path": "third_party/xxHash/xxhash.h",
+          "upstream": "xxhash.h",
+          "sha256": "3dc8d161e867a62d3417f7885b55fdaded8b7b497e2f165d05c94f4fe24f2ca4"
+        },
+        {
+          "path": "third_party/xxHash/LICENSE",
+          "upstream": "LICENSE",
+          "sha256": "6ffedbc0f7878612d2b23589f1ff2ab15633e1df7963a5d9fc750ec5500c7e7a"
+        }
+      ]
+    }
+  ]
+}

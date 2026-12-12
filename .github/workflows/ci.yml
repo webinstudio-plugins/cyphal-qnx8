@@ -1,0 +1,54 @@
+name: CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  CUDA_VISIBLE_DEVICES: ""
+  ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+  UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+jobs:
+  audit:
+    name: Provenance and structural audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: node scripts/verify_upstreams.mjs
+      - run: npm ci --ignore-scripts
+      - run: npm test
+  linux:
+    name: Linux x86_64 / ${{ matrix.cc }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        cc: [gcc, clang]
+    env:
+      CC: ${{ matrix.cc }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compile, stage and smoke-test four independent ports
+        run: |
+          test "$(uname -m)" = x86_64
+          if [ "$CC" = clang ]; then
+            export CFLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer"
+          fi
+          for name in o1heap libcanard yyjson xxHash; do
+            dest="$PWD/build/stage/$name"
+            cmake -S "ports/$name" -B "build/$name" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$dest"
+            cmake --build "build/$name" --verbose --parallel 2
+            ctest --test-dir "build/$name" --output-on-failure
+            cmake --install "build/$name"
+            "$dest/bin/${name}_tests/base_testsuite.sh"
+            pkg="$(basename "$(find "$dest" -name '*.pc')" .pc)"
+            PKG_CONFIG_PATH="$dest/lib/pkgconfig" pkg-config --validate "$pkg"
+          done
