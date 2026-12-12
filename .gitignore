@@ -18,6 +18,8 @@ id_ed25519
 *.mp3
 *.mp4
 .local/
+# Local CLI output includes the final publication commit and CI run.
+/codex_cyphal_qnx8_report.md
 .cache/
 node_modules/
 .vscode/
