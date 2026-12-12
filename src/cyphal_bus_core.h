@@ -45,10 +45,10 @@ typedef struct { char data[CYPHAL_JSON_SIZE]; } CyphalJson;
 #ifdef __QNX__
 #include <devctl.h>
 #include <sys/dcmd_misc.h>
-#define DCMD_CYPHAL_GET_STATS    __DIOF(_DCMD_MISC, 0x80, CyphalStats)
-#define DCMD_CYPHAL_INJECT_FRAME __DIOT(_DCMD_MISC, 0x81, CyphalFrame)
-#define DCMD_CYPHAL_RESET_PEAK   __DION(_DCMD_MISC, 0x82)
-#define DCMD_CYPHAL_EXPORT_JSON  __DIOF(_DCMD_MISC, 0x83, CyphalJson)
+#define DCMD_CYPHAL_GET_STATS    ((int)__DIOF(_DCMD_MISC, 0x80, CyphalStats))
+#define DCMD_CYPHAL_INJECT_FRAME ((int)__DIOT(_DCMD_MISC, 0x81, CyphalFrame))
+#define DCMD_CYPHAL_RESET_PEAK   ((int)__DION(_DCMD_MISC, 0x82))
+#define DCMD_CYPHAL_EXPORT_JSON  ((int)__DIOF(_DCMD_MISC, 0x83, CyphalJson))
 #else
 // Private host command numbers exercise the same dispatch logic.
 #define DCMD_CYPHAL_GET_STATS    0x435980

@@ -1,0 +1,40 @@
+[
+  {
+    "repo": "JetBrains/JetBrainsMono",
+    "name": "JetBrains Mono",
+    "tag": "v2.304",
+    "commit": "cd5227bd1f61dff3bbd6c814ceaf7ffd95e947d9",
+    "license": "OFL-1.1",
+    "files": [
+      {
+        "path": "docs/fonts/JetBrainsMono-Regular.woff2",
+        "upstream": "fonts/webfonts/JetBrainsMono-Regular.woff2",
+        "sha256": "a9cb1cd82332b23a47e3a1239d25d13c86d16c4220695e34b243effa999f45f2"
+      },
+      {
+        "path": "docs/fonts/JetBrainsMono-Regular-OFL.txt",
+        "upstream": "OFL.txt",
+        "sha256": "30f0c136e3c88e422d0791acd97238870f9054a9729bc34cf2ff0d4ed8cac4ad"
+      }
+    ]
+  },
+  {
+    "repo": "floriankarsten/space-grotesk",
+    "name": "Space Grotesk",
+    "tag": "2.0.0",
+    "commit": "7220f5d04813fe83babe76d4fd23e02275021280",
+    "license": "OFL-1.1",
+    "files": [
+      {
+        "path": "docs/fonts/SpaceGrotesk.woff2",
+        "upstream": "fonts/woff2/SpaceGrotesk[wght].woff2",
+        "sha256": "8e085aa438094f11487a836652edd5c054fa6a96f63fc7c282105ee3a4b08c07"
+      },
+      {
+        "path": "docs/fonts/SpaceGrotesk-OFL.txt",
+        "upstream": "OFL.txt",
+        "sha256": "564ce565c371c5e5bbf286006565a7c9aa55a9f56e7ca58d56e05d649dd61a72"
+      }
+    ]
+  }
+]

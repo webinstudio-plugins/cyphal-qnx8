@@ -1,0 +1,16 @@
+{
+  "schema": "cyphalqnx.bench.v1",
+  "host": "Linux x86_64",
+  "compiler": "clang", "version": "Ubuntu Clang 21.1.8 (6ubuntu1)", "sanitizers": "ASan+UBSan",
+  "commit": "f2dcf3261d6e6ec7f58fee2958dca93941f6548d", "run_id": "48985705950", "attempt": "1",
+  "iterations": 50000, "warmup": 1000, "unit": "ns",
+  "histogram_upper_ns": [16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, null],
+  "metrics": {
+    "o1heap_allocate": {"p50": 71, "p95": 77, "p99": 159, "max": 12297, "sum_ns": 3716686, "histogram": [0, 0, 0, 49124, 844, 24, 2, 1, 1, 3, 1, 0, 0]},
+    "o1heap_free": {"p50": 60, "p95": 64, "p99": 151, "max": 13788, "sum_ns": 3127389, "histogram": [0, 0, 47652, 1737, 575, 26, 1, 2, 1, 4, 2, 0, 0]},
+    "libcanard_loopback": {"p50": 4004, "p95": 4305, "p99": 6598, "max": 86987, "sum_ns": 205849404, "histogram": [0, 0, 0, 0, 0, 0, 0, 0, 36808, 12894, 254, 40, 4]},
+    "yyjson_export": {"p50": 2079, "p95": 2215, "p99": 3426, "max": 20664, "sum_ns": 106951345, "histogram": [0, 0, 0, 0, 0, 0, 0, 10313, 39464, 109, 107, 7, 0]},
+    "xxh3_4096": {"p50": 901, "p95": 956, "p99": 1426, "max": 14863, "sum_ns": 46187866, "histogram": [0, 0, 0, 0, 0, 0, 48790, 1118, 35, 37, 20, 0, 0], "gb_per_s": 4.434065}
+  },
+  "diagnostic": {"schema":"cyphalqnx.stats.v1","device":"/dev/cyphal0","arena_bytes":65536,"capacity":64960,"allocated":1280,"peak_allocated":17920,"window_peak":17920,"oom_count":0,"invariants":true,"frames":156076,"transfers":52028,"requests":1,"responses":1,"rx_errors":0,"checksum_errors":0,"source":88,"destination":17,"transfer_id":23,"priority":4,"payload_size":187,"xxh3_64":"465fc7da900d3b16"}
+}

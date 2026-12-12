@@ -1,5 +1,8 @@
 * text=auto eol=lf
-third_party/** -text
+third_party/** -text -whitespace
 third_party/MANIFEST.json text eol=lf
 *.png binary
 *.woff2 binary
+docs/fonts/*-OFL.txt -text -whitespace
+THIRD_PARTY_LICENSES.md -text -whitespace
+docs/licenses/*.txt -text

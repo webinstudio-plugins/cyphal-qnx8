@@ -60,6 +60,8 @@ jobs:
           cmake --build build --verbose --parallel 2
       - name: Exercise C11 transport, device commands and heap interposition
         run: ctest --test-dir build --verbose --output-on-failure
+      - name: Compare native and browser wire output for every supported payload length
+        run: node scripts/compare_vectors.mjs ./build/cyphal_reference
       - name: Measure 50,000 samples per operation on Linux x86_64
         run: |
           mkdir -p benchmarks
