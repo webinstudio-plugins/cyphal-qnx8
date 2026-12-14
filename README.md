@@ -1,7 +1,7 @@
 # CyphalQNX 8.0
 
 [![Linux C11 and structural audit](https://github.com/webinstudio-plugins/cyphal-qnx8/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/webinstudio-plugins/cyphal-qnx8/actions/workflows/ci.yml)
-[**Open the workbench**](https://webinstudio-plugins.github.io/cyphal-qnx8/) · [Verification report](VERIFICATION.md) · [QNX target guide](qnx8/README.md) · [Measured data](#measured-on-linux-x86_64) · [Source ledger](THIRD_PARTY_LICENSES.md)
+[**Open the workbench**](https://webinstudio-plugins.github.io/cyphal-qnx8/) · [**Watch 1080p Live Demo**](https://youtu.be/QrqFjXrEH5k) · [Verification report](VERIFICATION.md) · [QNX target guide](qnx8/README.md) · [Measured data](#measured-on-linux-x86_64) · [Source ledger](THIRD_PARTY_LICENSES.md)
 
 Four proposed QNX OS 8.0 library ports support a three-node Cyphal/CAN FD bus. The C11 example sends a 187-byte transfer in three frames, reassembles it, checks its contents and exports allocator diagnostics. Every libcanard allocation comes from one **64 KiB static arena**.
 
